@@ -1,0 +1,34 @@
+dataset:
+  source: PPMI
+  requires_access: true
+  input_table: null
+
+features:
+  roi_features:
+    - left_caudate_sbr
+    - right_caudate_sbr
+    - left_putamen_sbr
+    - right_putamen_sbr
+  derived_features:
+    - caudate_asymmetry_index
+    - putamen_asymmetry_index
+
+targets:
+  classification: diagnosis_group
+  severity: mds_updrs_total_or_band
+
+model:
+  baseline: logistic_regression
+  proposed: region_weighted_ann
+
+evaluation:
+  split: subject_wise_cross_validation
+  metrics:
+    - accuracy
+    - sensitivity
+    - specificity
+    - f1
+    - roc_auc
+    - brier_score
+    - expected_calibration_error
+

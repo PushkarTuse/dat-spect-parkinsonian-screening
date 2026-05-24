@@ -1,0 +1,11 @@
+pandas
+numpy
+scikit-learn
+pyyaml
+Pillow
+nibabel
+SimpleITK
+matplotlib
+seaborn
+jupyter
+pytest

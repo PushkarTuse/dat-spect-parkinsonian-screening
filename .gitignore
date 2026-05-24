@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc.*
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments
+.venv/
+venv/
+env/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Local inspection artifacts
+PROJECT_STATE.txt
+PROJECT_STATE.txt)
+NTUA_TREE.txt
+
+# Local data and outputs
+data/raw/*
+data/interim/*
+data/processed/*
+experiments/results/*
+experiments/logs/*
+
+!data/raw/README.md
+!data/interim/README.md
+!data/processed/README.md
+!experiments/results/README.md
+!experiments/logs/README.md
+
+# Sensitive or access-controlled medical data
+*.dcm
+*.nii
+*.nii.gz
+*.nrrd
+*.mgz
+*.csv
+*.tsv
+*.xlsx
+*.xls
+
+# Allow planned documentation tables if later created intentionally as markdown.
+!docs/**/*.md
