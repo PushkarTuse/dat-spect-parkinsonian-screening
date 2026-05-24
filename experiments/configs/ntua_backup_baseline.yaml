@@ -1,0 +1,58 @@
+dataset:
+  name: ntua_backup
+  raw_path: data/raw/ntua/ntua-parkinson-dataset-master
+  manifest_path: data/processed/ntua_manifest.csv
+  modality_filter: DaT
+  label_column: diagnosis_binary
+  subject_column: subject_id
+  split_group_column: split_group_id
+
+splits:
+  test_size: 0.20
+  val_size: 0.20
+  random_state: 42
+  split_by_subject: true
+
+preprocessing:
+  image_size: [224, 224]
+  grayscale: true
+  normalize: true
+
+features:
+  use_basic_intensity: true
+  use_half_asymmetry_proxy: true
+  use_center_region_proxy: true
+  save_feature_table: true
+
+models:
+  logistic_regression:
+    enabled: true
+    class_weight: balanced
+    max_iter: 1000
+
+  random_forest:
+    enabled: true
+    n_estimators: 300
+    random_state: 42
+    class_weight: balanced
+    max_depth: null
+
+evaluation:
+  threshold_grid_start: 0.05
+  threshold_grid_end: 0.95
+  threshold_grid_step: 0.05
+  optimize_threshold_for: balanced_accuracy
+  report_image_level: true
+  report_subject_level: true
+  save_confusion_matrix: true
+  save_threshold_table: true
+  save_calibration_report: true
+
+outputs:
+  feature_table: experiments/results/ntua_feature_table.csv
+  image_predictions: experiments/results/ntua_baseline_predictions.csv
+  subject_predictions: experiments/results/ntua_subject_predictions.csv
+  metrics_json: experiments/results/ntua_baseline_metrics.json
+  model_comparison_csv: experiments/results/ntua_model_comparison.csv
+  threshold_analysis_csv: experiments/results/ntua_threshold_analysis.csv
+  calibration_json: experiments/results/ntua_calibration_report.json

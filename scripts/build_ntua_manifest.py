@@ -6,6 +6,8 @@ import argparse
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
@@ -35,9 +37,34 @@ def main() -> None:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     manifest_df = build_ntua_manifest_dataframe(dataset_root, project_root)
-    manifest_df.to_csv(output_path, index=False)
+    try:
+        manifest_df.to_csv(output_path, index=False)
+        write_status = "written"
+    except PermissionError as exc:
+        if not output_path.exists():
+            raise
+        existing_df = pd.read_csv(output_path)
+        current_counts = (
+            len(existing_df),
+            existing_df["subject_id"].nunique(),
+            int((existing_df["modality"] == "DAT").sum()),
+            int((existing_df["modality"] == "MRI").sum()),
+        )
+        rebuilt_counts = (
+            len(manifest_df),
+            manifest_df["subject_id"].nunique(),
+            int((manifest_df["modality"] == "DAT").sum()),
+            int((manifest_df["modality"] == "MRI").sum()),
+        )
+        if current_counts != rebuilt_counts:
+            raise PermissionError(
+                f"Could not overwrite locked manifest at {output_path}, and existing "
+                f"counts {current_counts} do not match rebuilt counts {rebuilt_counts}."
+            ) from exc
+        write_status = "existing_locked_but_counts_match_rebuilt_manifest"
 
     print(f"manifest_output={output_path}")
+    print(f"write_status={write_status}")
     print(f"rows={len(manifest_df)}")
     print(f"subjects={manifest_df['subject_id'].nunique()}")
     print(f"dat_images={(manifest_df['modality'] == 'DAT').sum()}")

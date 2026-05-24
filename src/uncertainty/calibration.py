@@ -44,8 +44,8 @@ def brier_score(y_true, y_prob) -> float:
     return float(brier_score_loss(np.asarray(y_true).astype(int), _positive_class_probability(y_prob)))
 
 
-def reliability_bins(y_true, y_prob, n_bins: int = 10) -> list[dict[str, float | int | None]]:
-    """Summarize accuracy and confidence in fixed probability bins."""
+def calibration_bins(y_true, y_prob, n_bins: int = 10) -> list[dict[str, float | int | None]]:
+    """Summarize calibration by confidence bins."""
 
     if n_bins <= 0:
         raise ValueError("n_bins must be positive.")
@@ -69,26 +69,35 @@ def reliability_bins(y_true, y_prob, n_bins: int = 10) -> list[dict[str, float |
         if count:
             accuracy = float(np.mean(pred[mask] == y_true_arr[mask]))
             mean_confidence = float(np.mean(conf[mask]))
+            gap = abs(mean_confidence - accuracy)
         else:
             accuracy = None
             mean_confidence = None
+            gap = None
         summaries.append(
             {
-                "bin_index": index,
-                "bin_low": float(low),
-                "bin_high": float(high),
+                "bin_id": index,
+                "bin_lower": float(low),
+                "bin_upper": float(high),
                 "count": count,
-                "accuracy": accuracy,
                 "mean_confidence": mean_confidence,
+                "accuracy": accuracy,
+                "gap": gap,
             }
         )
     return summaries
 
 
+def reliability_bins(y_true, y_prob, n_bins: int = 10) -> list[dict[str, float | int | None]]:
+    """Backward-compatible alias for calibration bin summaries."""
+
+    return calibration_bins(y_true, y_prob, n_bins=n_bins)
+
+
 def expected_calibration_error(y_true, y_prob, n_bins: int = 10) -> float:
     """Compute expected calibration error from reliability bins."""
 
-    bins = reliability_bins(y_true, y_prob, n_bins=n_bins)
+    bins = calibration_bins(y_true, y_prob, n_bins=n_bins)
     total = sum(int(item["count"]) for item in bins)
     if total == 0:
         return float("nan")
@@ -96,20 +105,37 @@ def expected_calibration_error(y_true, y_prob, n_bins: int = 10) -> float:
     ece = 0.0
     for item in bins:
         count = int(item["count"])
-        if count == 0 or item["accuracy"] is None or item["mean_confidence"] is None:
+        if count == 0 or item["gap"] is None:
             continue
-        ece += (count / total) * abs(float(item["accuracy"]) - float(item["mean_confidence"]))
+        ece += (count / total) * float(item["gap"])
     return float(ece)
 
 
-def confidence_distribution(y_prob) -> dict[str, float]:
+def confidence_summary(y_prob) -> dict[str, float | int]:
     """Return descriptive statistics for prediction confidence."""
 
     conf = confidence_score(y_prob)
     return {
-        "min": float(np.min(conf)),
-        "max": float(np.max(conf)),
-        "mean": float(np.mean(conf)),
-        "median": float(np.median(conf)),
-        "std": float(np.std(conf)),
+        "min_confidence": float(np.min(conf)),
+        "max_confidence": float(np.max(conf)),
+        "mean_confidence": float(np.mean(conf)),
+        "median_confidence": float(np.median(conf)),
+        "low_confidence_count": int(np.sum(conf < 0.60)),
+        "medium_confidence_count": int(np.sum((conf >= 0.60) & (conf <= 0.80))),
+        "high_confidence_count": int(np.sum(conf > 0.80)),
+    }
+
+
+def confidence_distribution(y_prob) -> dict[str, float | int]:
+    """Backward-compatible alias for confidence summaries."""
+
+    summary = confidence_summary(y_prob)
+    return {
+        "min": summary["min_confidence"],
+        "max": summary["max_confidence"],
+        "mean": summary["mean_confidence"],
+        "median": summary["median_confidence"],
+        "low_confidence_count": summary["low_confidence_count"],
+        "medium_confidence_count": summary["medium_confidence_count"],
+        "high_confidence_count": summary["high_confidence_count"],
     }

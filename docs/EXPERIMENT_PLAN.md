@@ -278,3 +278,62 @@ If the default Python environment cannot install `scikit-learn`, use a Python 3.
 ### NTUA Limitation
 
 The NTUA baseline is a pipeline test and a backup experiment. It should be reported internally as "open backup dataset development evidence," not as final proof of the research USP. The subject count is small, the extracted local MRI set is incomplete relative to the README, and the image-half asymmetry feature is only approximate image-level asymmetry, not clinical striatal ROI asymmetry.
+
+## Phase 3 Status: Reliable NTUA Baseline
+
+Phase 3 upgrades the NTUA track from a simple script run into a config-driven reliability experiment.
+
+Config:
+
+```text
+experiments/configs/ntua_backup_baseline.yaml
+```
+
+Runner:
+
+```text
+scripts/run_ntua_configured_baseline.py
+```
+
+### Phase 3 Rules
+
+- Split by subject only.
+- Filter to DaT images before baseline training.
+- Use balanced class weights for logistic regression and random forest.
+- Select thresholds on validation subject-level predictions only.
+- Apply the selected threshold to held-out test subjects after selection.
+- Report specificity, balanced accuracy, Brier score, expected calibration error, and confusion matrix counts.
+- Do not use NTUA outputs as final clinical validation.
+
+### Phase 3 Outputs
+
+- `experiments/results/ntua_baseline_predictions.csv`
+- `experiments/results/ntua_subject_predictions.csv`
+- `experiments/results/ntua_model_comparison.csv`
+- `experiments/results/ntua_threshold_analysis.csv`
+- `experiments/results/ntua_calibration_report.json`
+- `experiments/results/ntua_baseline_metrics.json`
+
+### Specificity Issue Tracking
+
+The previous random forest baseline collapsed toward PD prediction and produced subject-level specificity `0.0`. Phase 3 now makes that behavior measurable through threshold analysis.
+
+The validation-selected thresholds were:
+
+| Model | Validation-selected threshold | Validation subject balanced accuracy | Validation subject specificity |
+|---|---:|---:|---:|
+| Logistic regression | 0.45 | 0.597 | 0.75 |
+| Random forest | 0.40 | 0.75 | 0.50 |
+
+Held-out test behavior remains weak:
+
+| Model | Test level | Threshold | Accuracy | Balanced accuracy | Sensitivity | Specificity |
+|---|---|---:|---:|---:|---:|---:|
+| Logistic regression | Subject default | 0.50 | 0.429 | 0.450 | 0.400 | 0.500 |
+| Logistic regression | Subject validation-selected | 0.45 | 0.286 | 0.200 | 0.400 | 0.000 |
+| Random forest | Subject default | 0.50 | 0.571 | 0.400 | 0.800 | 0.000 |
+| Random forest | Subject validation-selected | 0.40 | 0.571 | 0.400 | 0.800 | 0.000 |
+
+Interpretation:
+
+The threshold mechanism is working, but the NTUA handcrafted-feature baseline does not yet generalize well on held-out subjects. This should be documented as a limitation, not optimized away.

@@ -104,7 +104,8 @@ Standard commands:
 ```powershell
 python scripts/audit_ntua_dataset.py
 python scripts/build_ntua_manifest.py
-python scripts/run_ntua_baseline.py
+python scripts/run_ntua_configured_baseline.py
+python -m pytest tests
 ```
 
 On this machine, the default `python` is Python 3.14 and did not have compatible `scikit-learn` wheels available. The pipeline was verified with the bundled Python 3.12 runtime:
@@ -112,7 +113,7 @@ On this machine, the default `python` is Python 3.14 and did not have compatible
 ```powershell
 & 'C:\Users\Pushakar\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B scripts\audit_ntua_dataset.py
 & 'C:\Users\Pushakar\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B scripts\build_ntua_manifest.py
-& 'C:\Users\Pushakar\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B scripts\run_ntua_baseline.py
+& 'C:\Users\Pushakar\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe' -B scripts\run_ntua_configured_baseline.py
 ```
 
 Generated outputs:
@@ -123,9 +124,27 @@ Generated outputs:
 - `data/processed/ntua_manifest.csv`
 - `experiments/results/ntua_feature_table.csv`
 - `experiments/results/ntua_baseline_predictions.csv`
+- `experiments/results/ntua_subject_predictions.csv`
 - `experiments/results/ntua_baseline_metrics.json`
+- `experiments/results/ntua_model_comparison.csv`
+- `experiments/results/ntua_threshold_analysis.csv`
+- `experiments/results/ntua_calibration_report.json`
 
 Any NTUA baseline metrics are development checks only. They are not final publication claims.
+
+## Phase 3: NTUA Reliable Baseline Track
+
+Phase 3 makes the NTUA backup pipeline repeatable and auditable. The baseline run is now config-driven through `experiments/configs/ntua_backup_baseline.yaml`, splits only by subject, handles class imbalance with balanced model weights, tunes thresholds on validation subjects only, and reports specificity instead of hiding it.
+
+The configured runner writes a model comparison table, validation threshold analysis, subject-level predictions, and calibration report. These outputs are meant to detect failure modes, not to claim clinical utility.
+
+Current Phase 3 finding:
+
+- Validation-selected thresholds were `0.45` for logistic regression and `0.40` for random forest.
+- Random forest validation subject-level balanced accuracy improved to `0.75`, but held-out test subject-level specificity remained `0.0`.
+- Logistic regression default subject-level threshold had test specificity `0.5`, but its validation-selected threshold did not generalize.
+
+This confirms that NTUA is useful for pipeline reliability work, but not enough for final publication validation.
 
 ## Documentation Map
 

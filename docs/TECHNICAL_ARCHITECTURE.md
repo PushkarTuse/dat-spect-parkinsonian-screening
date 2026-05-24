@@ -226,3 +226,65 @@ The common interface should eventually expose:
 - metadata availability
 
 The adapter boundary lets NTUA help us test ingestion and leakage controls now, while preserving PPMI as the final target for the full USP.
+
+## Configured Baseline Runner
+
+Phase 3 adds a config-driven NTUA runner:
+
+```text
+scripts/run_ntua_configured_baseline.py
+```
+
+Input config:
+
+```text
+experiments/configs/ntua_backup_baseline.yaml
+```
+
+The runner performs:
+
+- manifest loading
+- DaT-only filtering
+- subject-wise train/validation/test split
+- handcrafted image feature extraction
+- balanced logistic regression and random forest baselines
+- image-level prediction export
+- subject-level mean-probability aggregation
+- validation-only threshold selection
+- held-out test evaluation
+- calibration reporting
+
+## Subject-Level Prediction Aggregation
+
+Image-level predictions are aggregated by subject before the clinically relevant threshold comparison. Each subject receives:
+
+- one true label
+- mean PD probability across DaT images
+- default prediction at threshold `0.5`
+- validation-selected-threshold prediction
+- image count
+
+The aggregation code raises an error if a subject has conflicting true labels.
+
+## Validation-Threshold Selection
+
+Threshold selection is performed only on validation subject-level predictions. The selected threshold is then applied to the held-out test set.
+
+This prevents the test set from silently becoming part of model tuning and makes specificity behavior visible. In the current NTUA run, threshold tuning improved validation behavior but did not solve held-out test specificity for the random forest baseline.
+
+## Calibration Report Output
+
+The configured runner writes:
+
+```text
+experiments/results/ntua_calibration_report.json
+```
+
+The report includes:
+
+- Brier score
+- expected calibration error
+- confidence summary
+- calibration bins
+
+These calibration outputs are reliability diagnostics only. They are not clinical confidence validation.
